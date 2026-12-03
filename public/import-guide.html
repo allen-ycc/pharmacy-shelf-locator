@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>匯入格式說明・藥品儲位速查</title>
+<meta name="theme-color" content="#e3f2fc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f5fa8'/%3E%3Ctext x='32' y='47' font-size='40' font-weight='900' text-anchor='middle' font-family='Noto Sans TC%2CPingFang TC%2CMicrosoft JhengHei%2Csans-serif' fill='%23ffffff'%3E%E8%97%A5%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: same sky-blue band as the main page, then a single reading column of numbered steps and reference tables */
+:root{
+  --navy:#12305a; --blue:#1f5fa8; --mist:#a9cbe8; --sky:#e3f2fc;
+  --bg:#f6fbff; --surface:#ffffff; --sunken:#edf6fd; --line:#d3e4f2;
+  --fg:#12305a; --muted:#4d6680;
+  --tag:#d4ebfb; --tag-line:#8cc0e6;
+  --warn:#b8321f; --warn-soft:#fff1ee; --ok:#2f7a4a; --ok-soft:#eef8f1;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-code:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:820px;margin:0 auto}
+.band{background:var(--sky);border-bottom:1px solid #c7e2f5;padding-top:env(safe-area-inset-top,0px)}
+.band .inner{padding-block:16px 20px;display:flex;flex-direction:column;gap:8px}
+.back{color:var(--blue);text-decoration:none;font-size:.88rem;font-weight:500}
+.back:hover{text-decoration:underline}
+h1{margin:0;font-size:1.45rem;font-weight:900;letter-spacing:.03em;display:flex;align-items:center;gap:10px;text-wrap:balance}
+.mark{flex:none;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--blue);color:#fff;font-size:22px;line-height:1;font-weight:900}
+.lead{margin:0;color:var(--muted);max-width:62ch}
+main .inner{padding-block:20px 64px;display:flex;flex-direction:column;gap:26px}
+h2{margin:0 0 10px;font-size:1.12rem;font-weight:700;display:flex;align-items:baseline;gap:10px}
+h2 .step{font-family:var(--f-code);font-size:.85rem;color:#fff;background:var(--blue);border-radius:6px;padding:1px 8px}
+p{margin:0 0 10px;max-width:68ch}
+ul.plain{margin:0 0 10px;padding-left:1.2em;max-width:68ch}
+ul.plain li{margin:2px 0}
+code,.mono{font-family:var(--f-code);font-size:.9em;background:var(--sunken);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+th,td{text-align:left;padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;background:var(--sunken);font-size:.8rem;letter-spacing:.06em;color:var(--muted);font-weight:700}
+td.col{font-weight:700;white-space:nowrap}
+.req{font-size:.72rem;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.req.must{color:var(--warn);border:1px solid var(--warn)}
+.req.either{color:var(--blue);border:1px solid var(--blue)}
+.req.opt{color:var(--muted);border:1px solid var(--line)}
+.alias{display:flex;flex-wrap:wrap;gap:4px}
+.sheet{min-width:640px;font-family:var(--f-body)}
+.sheet th,.sheet td{border:1px solid var(--line);padding:6px 10px}
+.sheet thead th{background:#dfeefa;color:var(--navy);letter-spacing:0;font-size:.88rem}
+.sheet .rn{background:var(--sunken);color:var(--muted);text-align:center;font-family:var(--f-code);font-size:.8rem;width:2.5em}
+.sheet .loc{font-family:var(--f-code);font-weight:600}
+.callout{border-radius:10px;padding:12px 14px;font-size:.92rem}
+.callout.ok{background:var(--ok-soft);border:1px solid #b9dcc4}
+.callout.warn{background:var(--warn-soft);border:1px solid #efc3ba}
+.callout strong{display:block;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:620px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 6px;font-size:.95rem}
+.card ol{margin:0;padding-left:1.3em;font-size:.92rem}
+pre{margin:0;font-family:var(--f-code);font-size:.85rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;line-height:1.55}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{font:inherit;font-size:.92rem;border:1px solid var(--mist);background:#fff;color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+button:hover,.btn:hover{border-color:var(--blue)}
+button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.small{font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="band gutter">
+  <div class="inner">
+    <a class="back" href="/">← 回到藥品儲位速查</a>
+    <h1><span class="mark" aria-hidden="true">藥</span>匯入試算表格式說明</h1>
+    <p class="lead">把外部的藥品清單（Excel、Google 試算表、Numbers）整理成下面的格式，存成 CSV，再到首頁按「匯入」即可一次載入。</p>
+  </div>
+</div>
+
+<main class="gutter">
+  <div class="inner">
+
+    <section>
+      <h2><span class="step">1</span>先下載範本</h2>
+      <p>範本已經放好正確的欄位標題和兩列範例，用 Excel 打開後把範例換成你的資料就好。</p>
+      <div class="actions">
+        <button id="dl-template" class="primary" type="button">下載範本 CSV</button>
+        <span class="small">檔名：藥品儲位_匯入範本.csv</span>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="step">2</span>欄位與標題名稱</h2>
+      <p>試算表<strong>第一列必須是標題</strong>，從第二列開始每一列是一項藥品。欄位順序不限，多出來的欄位會被忽略。標題要用下表其中一個名稱（英文不分大小寫，空格、<code>-</code>、<code>_</code>、<code>.</code>、<code>/</code> 會忽略）。</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>欄位</th><th>是否必填</th><th>可接受的標題名稱</th><th>填寫方式</th></tr></thead>
+          <tbody>
+            <tr><td class="col">商品名</td><td><span class="req either">與學名擇一</span></td>
+              <td><div class="alias"><code>商品名</code><code>商品</code><code>brand</code><code>brandname</code><code>tradename</code></div></td>
+              <td>例：脈優 Norvasc</td></tr>
+            <tr><td class="col">規格</td><td><span class="req opt">選填</span></td>
+              <td><div class="alias"><code>規格</code><code>劑量</code><code>含量</code><code>spec</code><code>strength</code><code>dose</code></div></td>
+              <td>例：5mg、500mg 錠劑</td></tr>
+            <tr><td class="col">學名</td><td><span class="req either">與商品名擇一</span></td>
+              <td><div class="alias"><code>學名</code><code>成分</code><code>藥名</code><code>品名</code><code>name</code><code>generic</code><code>genericname</code></div></td>
+              <td>例：Amlodipine</td></tr>
+            <tr><td class="col">儲位</td><td><span class="req must">必填</span></td>
+              <td><div class="alias"><code>儲位</code><code>儲位編號</code><code>位置</code><code>架位</code><code>location</code><code>loc</code><code>shelf</code></div></td>
+              <td>例：A-03-2。同一藥品放在多個儲位時，用 <code>、</code> <code>;</code> 或 <code>|</code> 分隔，例如 <code>A-03-2、冷藏櫃</code>。英文會自動轉成大寫，空格會移除。</td></tr>
+            <tr><td class="col">備註</td><td><span class="req opt">選填</span></td>
+              <td><div class="alias"><code>備註</code><code>note</code><code>notes</code><code>memo</code></div></td>
+              <td>例：30 顆盒裝、冷藏</td></tr>
+            <tr><td class="col">架上庫存不足</td><td><span class="req opt">選填</span></td>
+              <td><div class="alias"><code>架上庫存不足</code><code>庫存不足</code><code>缺貨</code><code>low</code></div></td>
+              <td>填 <code>是</code>、<code>Y</code>、<code>yes</code>、<code>true</code>、<code>1</code>、<code>V</code> 或 <code>✓</code> 代表缺貨；空白或其他內容代表不缺。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="step">3</span>整理好的樣子</h2>
+      <p>整理完的試算表看起來應該像這樣：</p>
+      <div class="scroll">
+        <table class="sheet">
+          <thead><tr><th class="rn"></th><th>商品名</th><th>規格</th><th>學名</th><th>儲位</th><th>備註</th><th>架上庫存不足</th></tr></thead>
+          <tbody>
+            <tr><td class="rn">2</td><td>脈優 Norvasc</td><td>5mg</td><td>Amlodipine</td><td class="loc">A-03-2</td><td>30 顆盒裝</td><td></td></tr>
+            <tr><td class="rn">3</td><td>脈優 Norvasc</td><td>10mg</td><td>Amlodipine</td><td class="loc">A-03-2、C-01-4</td><td></td><td>是</td></tr>
+            <tr><td class="rn">4</td><td>普拿疼</td><td>500mg</td><td>Acetaminophen</td><td class="loc">B-01-1</td><td></td><td></td></tr>
+            <tr><td class="rn">5</td><td></td><td></td><td>Insulin glargine</td><td class="loc">冷藏櫃</td><td>開封後 28 天</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small" style="margin-top:8px">第 3 列的藥品放在兩個儲位。第 5 列沒有商品名，但有學名和儲位，仍然可以匯入。</p>
+    </section>
+
+    <section>
+      <h2><span class="step">4</span>匯入時怎麼處理每一列</h2>
+      <div class="grid2">
+        <div class="callout ok"><strong>已存在的品項會更新</strong>商品名、規格、學名三欄都相同（不分大小寫、忽略空格與符號）就視為同一項。如果試算表或網站其中一邊沒填學名，只要商品名和規格相同也算同一項，網站上空白的學名會補上試算表的。它的儲位會改成檔案裡寫的儲位，備註和缺貨狀態也會更新。檔案裡備註空白時，保留原本的備註。</div>
+        <div class="callout ok"><strong>其他列會新增</strong>對不到網站上任何品項的列會新增，例如商品名或規格不同，或兩邊都填了學名但不一樣。同一藥品的不同劑量（5mg、10mg）會各自成為一項。同一個檔案裡三欄都相同的多列，會合併成一項，儲位全部保留。</div>
+        <div class="callout warn"><strong>這些列會被略過</strong>沒有填儲位，或商品名和學名都沒填的列。另外，學名空白、但商品名＋規格在網站上對到不只一項藥品時（例如同名同規格但學名不同），因為無法判斷是哪一項，也會略過，請在試算表補上學名。匯入前的預覽會顯示實際會新增幾筆、更新幾筆。</div>
+        <div class="callout warn"><strong>匯入不會刪除資料</strong>網站上已有、但檔案裡沒有的品項會保留不動。要刪除品項請在首頁逐筆刪除。</div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="step">5</span>存成 CSV</h2>
+      <p>網站讀取的是 CSV 檔（逗號或 Tab 分隔都可以）。請用 <strong>UTF-8</strong> 編碼存檔，中文才不會變成亂碼。</p>
+      <div class="grid2">
+        <div class="card"><h3>Excel（Windows / Mac）</h3><ol>
+          <li>檔案 → 另存新檔</li>
+          <li>存檔類型選 <strong>CSV UTF-8（逗號分隔）(*.csv)</strong></li>
+          <li>如果出現「部分功能可能會遺失」，按「是」或「保留目前格式」</li></ol></div>
+        <div class="card"><h3>Google 試算表</h3><ol>
+          <li>檔案 → 下載</li>
+          <li>選 <strong>逗號分隔值檔案 (.csv)</strong></li>
+          <li>只會下載目前這一個工作表，請先切到要匯入的那一頁</li></ol></div>
+        <div class="card"><h3>Numbers（Mac）</h3><ol>
+          <li>檔案 → 輸出至 → CSV</li>
+          <li>文字編碼選 <strong>Unicode（UTF-8）</strong></li></ol></div>
+        <div class="card"><h3>從網站匯出的檔案</h3><ol>
+          <li>首頁「匯出 CSV」得到的檔案，格式本身就符合</li>
+          <li>可以在 Excel 修改後直接匯入回來</li></ol></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="step">6</span>常見問題</h2>
+      <ul class="plain">
+        <li><strong>匯入後中文變亂碼或找不到品項</strong>：檔案不是 UTF-8。請照第 5 步重新另存為「CSV UTF-8」。</li>
+        <li><strong>預覽顯示「沒有可匯入的品項」</strong>：檢查第一列標題是否用了上表的名稱，例如「學名/成分」這種合併寫法無法辨識，請改成「學名」。</li>
+        <li><strong>原始表格有合併儲存格或多列標題</strong>：先取消合併，刪掉多餘的標題列，讓第一列只剩欄位名稱。</li>
+        <li><strong>同一個藥品放在兩個儲位</strong>：兩種寫法都可以。一是在同一格寫 <code>A-03-2、冷藏櫃</code>；二是寫成兩列，商品名、規格、學名完全相同，儲位各填一個，匯入時會合併成一項。</li>
+        <li><strong>資料很多</strong>：一次匯入幾千筆沒問題，網站會自動分批送出。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="step">7</span>進階：JSON 格式</h2>
+      <p>由其他系統產生資料時，也可以匯入 JSON 檔：一個物件陣列，欄位名稱用英文。</p>
+<pre>[
+  { "brand": "脈優 Norvasc", "spec": "5mg", "name": "Amlodipine",
+    "locations": ["A-03-2", "冷藏櫃"], "note": "30 顆盒裝", "low": false },
+  { "name": "Insulin glargine", "locations": ["冷藏櫃"], "low": true }
+]</pre>
+    </section>
+
+    <div class="actions"><a class="btn" href="/">← 回到首頁去匯入</a></div>
+  </div>
+</main>
+
+<script>
+document.getElementById('dl-template').addEventListener('click', () => {
+  const rows = [
+    ['商品名', '規格', '學名', '儲位', '備註', '架上庫存不足'],
+    ['脈優 Norvasc', '5mg', 'Amlodipine', 'A-03-2', '30 顆盒裝', ''],
+    ['普拿疼', '500mg', 'Acetaminophen', 'B-01-1', '', ''],
+  ];
+  const csv = '﻿' + rows.map(r => r.map(v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  a.download = '藥品儲位_匯入範本.csv';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+</script>
+</body>
+</html>

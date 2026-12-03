@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>藥品儲位速查</title>
+<meta name="theme-color" content="#e3f2fc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f5fa8'/%3E%3Ctext x='32' y='47' font-size='40' font-weight='900' text-anchor='middle' font-family='Noto Sans TC%2CPingFang TC%2CMicrosoft JhengHei%2Csans-serif' fill='%23ffffff'%3E%E8%97%A5%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: pale sky-blue header band with a 藥 mark, then one working column — search, low-stock alerts, shelf-label results */
+:root{
+  --prussian:#12305a; --charcoal:#1f5fa8; --slate:#a9cbe8; --papaya:#e3f2fc; --peach:#6fbbe8;
+  --bg:#f6fbff; --surface:#ffffff; --sunken:#edf6fd; --line:#d3e4f2;
+  --fg:#12305a; --muted:#4d6680;
+  --accent:#1f5fa8; --accent-fg:#ffffff;
+  --band:#e3f2fc; --band-fg:#12305a; --band-muted:#4d6680;
+  --tag:#d4ebfb; --tag-fg:#12305a; --tag-line:#8cc0e6;
+  --warn:#b8321f; --warn-soft:#fff1ee; --ok:#2f7a4a;
+  --hl:#cfe7fa;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-code:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r:10px; color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:860px;margin:0 auto}
+.band{background:var(--band);color:var(--band-fg);padding-top:env(safe-area-inset-top,0px);border-bottom:1px solid #c7e2f5}
+.band .inner{padding-block:18px 20px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:1.5rem;font-weight:900;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+h1 .mark{flex:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:24px;line-height:1;font-weight:900}
+h1 .name-shop{color:var(--charcoal)}
+.sub{color:var(--band-muted);font-size:.82rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--band-muted);display:inline-block;margin-right:4px}
+.dot.live{background:var(--ok)}
+.dot.bad{background:var(--warn)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:7px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--charcoal);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+button.danger{color:var(--warn);border-color:var(--warn)}
+button.warn-on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.band button{background:#fff;color:var(--prussian);border-color:var(--slate)}
+.band button:hover{border-color:var(--charcoal)}
+.band button.primary{background:var(--charcoal);color:#fff;border-color:var(--charcoal)}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:1.15rem;padding:14px 46px 14px 16px;border:2px solid var(--slate);border-radius:12px;background:#fff;color:var(--prussian);box-shadow:0 1px 2px rgba(18,48,90,.08)}
+.search input::placeholder{color:#5f7890}
+.search input:focus{border-color:var(--charcoal);outline:none}
+.search .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:1.15rem;color:var(--charcoal);padding:6px 10px}
+.hint{color:var(--band-muted);font-size:.8rem;margin-top:6px}
+.btn-link{align-self:center;font-size:.85rem;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:7px 4px}
+.note a{color:var(--accent)}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:15;list-style:none;margin:0;padding:6px;background:#fff;border:1px solid var(--slate);border-radius:12px;box-shadow:0 12px 30px rgba(18,48,90,.18);max-height:min(60vh,440px);overflow-y:auto}
+.sug li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.sug li[aria-selected="true"]{background:var(--sunken);box-shadow:inset 3px 0 0 var(--accent)}
+@media (hover:hover){.sug li:hover{background:var(--sunken)}}
+.sug .kind{flex:none;font-size:.72rem;font-weight:700;color:var(--charcoal);background:var(--sunken);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.sug .main{flex:1;min-width:0}
+.sug .t{font-weight:700;overflow-wrap:anywhere}
+.sug .s{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.sug mark{background:none;color:var(--accent);font-weight:900}
+.sug .all{color:var(--accent);font-weight:700;justify-content:center;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
+.picked-note{font-size:.82rem;color:var(--muted);margin:0 0 8px}
+main .inner{padding-block:18px 64px;display:flex;flex-direction:column;gap:18px}
+section h2{font-size:.78rem;letter-spacing:.14em;color:var(--muted);margin:0 0 8px;font-weight:700;display:flex;gap:8px;align-items:center}
+.count{font-family:var(--f-code);background:var(--sunken);border:1px solid var(--line);border-radius:99px;padding:0 8px;letter-spacing:0;color:var(--fg)}
+.alerts{background:var(--warn-soft);border:1px solid var(--warn);border-radius:var(--r);padding:12px 14px}
+.alerts h2{color:var(--warn)}
+.alert-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--warn);flex-wrap:wrap}
+.alert-row:first-of-type{border-top:0}
+.info{flex:1;min-width:min(100%,11em)}
+.when{font-size:.78rem;color:var(--muted)}
+.tag{font-family:var(--f-code);font-weight:600;background:var(--tag);color:var(--tag-fg);border:1px solid var(--tag-line);border-radius:4px;padding:2px 8px;font-size:.95rem;letter-spacing:.03em;cursor:pointer;display:inline-block;white-space:nowrap}
+.tag.big{font-size:1.2rem;padding:4px 12px;min-width:5.5em;text-align:center}
+.list,.loc-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.list>.row:first-child{border-top:0}
+.row.low{box-shadow:inset 4px 0 0 var(--warn)}
+.name{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+.brand{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.note{font-size:.82rem;color:var(--muted)}
+.spec{font-weight:500;font-size:.88rem;color:var(--charcoal);background:var(--sunken);border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.grid .wide{grid-column:1/-1}
+.pill{font-size:.72rem;font-weight:700;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{padding:5px 9px;font-size:.82rem}
+.loc-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:var(--sunken);border-radius:var(--r) var(--r) 0 0}
+.loc-card+.loc-card{margin-top:10px}
+.index{display:flex;flex-wrap:wrap;gap:8px}
+.groups{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.group+.group{border-top:1px solid var(--line)}
+.group>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;list-style:none;user-select:none}
+.group>summary::-webkit-details-marker{display:none}
+.group>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.group[open]>summary::before{transform:rotate(45deg)}
+.group>summary:hover{background:var(--sunken)}
+.group>summary:focus-visible{outline:2px solid var(--charcoal);outline-offset:-2px}
+.group .gname{font-weight:700;font-size:1rem}
+.group .gmeta{font-size:.8rem;color:var(--muted);margin-left:auto;white-space:nowrap}
+.locs-list{display:flex;flex-direction:column;gap:6px;padding:2px 14px 14px 31px}
+.locd{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.locd>summary{display:flex;align-items:center;gap:10px;padding:6px 10px;cursor:pointer;list-style:none;border-radius:8px}
+.locd>summary::-webkit-details-marker{display:none}
+.locd>summary::before{content:"";flex:none;width:6px;height:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.locd[open]>summary::before{transform:rotate(45deg)}
+.locd>summary:hover{background:var(--sunken)}
+.locd>summary:focus-visible{outline:2px solid var(--charcoal);outline-offset:-2px}
+.locd>summary .tag{cursor:pointer}
+.locd[open]>summary{border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+.locd-body>.row:first-child{border-top:0}
+.locd-rename{border:1px solid var(--accent);border-radius:8px;padding:10px;background:var(--surface)}
+@media (max-width:560px){.locs-list{padding-left:14px}}
+@media (prefers-reduced-motion:reduce){.locd>summary::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.group>summary::before{transition:none}}
+.index .tag{display:inline-flex;gap:6px;align-items:center}
+.index .tag small{font-family:var(--f-body);font-weight:500;opacity:.7}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted)}
+.panel{background:var(--surface);border:2px solid var(--accent);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h3{margin:0;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+label,.field{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);font-weight:500}
+.field .rel{position:relative}
+.field .sug{top:calc(100% + 4px);max-height:min(45vh,320px)}
+.sug .sec{font-size:.72rem;color:var(--muted);padding:6px 10px 2px;cursor:default;letter-spacing:.08em}
+label input,.field input{font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+#f-loc{font-family:var(--f-code);text-transform:uppercase}
+#f-loc::placeholder,.loc-input::placeholder{text-transform:none;font-family:var(--f-body);font-weight:400}
+.loc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.loc-chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;cursor:default}
+.chip .x{border:0;background:none;padding:0 0 0 8px;margin:0;font:inherit;font-size:1.05rem;line-height:1;color:var(--muted);cursor:pointer}
+.chip .x:hover{color:var(--warn)}
+.locs{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:7.5em}
+.tag-edit::after{content:"✎";font-size:.7em;margin-left:6px;opacity:.55}
+.tag-edit{border-style:dashed}
+.tag-edit:hover{border-color:var(--accent);border-style:solid}
+.loc-input{font-family:var(--f-code);font-weight:600;font-size:1.1rem;text-transform:uppercase;color:var(--fg);background:#fff;border:2px solid var(--accent);border-radius:6px;padding:5px 10px}
+.loc-input:focus{outline:none;box-shadow:0 0 0 3px var(--hl)}
+.loc-rename{display:flex;flex-direction:column;gap:4px;flex:1;min-width:min(100%,16em)}
+.index .loc-rename{flex-basis:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.rename-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rename-row .loc-input{flex:1;min-width:8em}
+.rename-row button{padding:5px 10px;font-size:.85rem}
+.rename-hint{font-size:.78rem;color:var(--muted)}
+.rename-warn{font-size:.8rem;color:var(--warn);font-weight:500}
+.rename-warn:empty{display:none}
+.rename-btn{margin-left:auto;padding:3px 9px;font-size:.8rem;background:transparent}
+.h2-btn{margin-left:auto;padding:3px 9px;font-size:.78rem;font-weight:500;letter-spacing:0;color:var(--accent);background:transparent}
+.h2-btn+.h2-btn{margin-left:0}
+.h2-btn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.alert-locs{display:flex;flex-wrap:wrap;gap:4px}
+.also{font-size:.8rem;color:var(--muted)}
+@media (max-width:560px){.locs{flex-direction:row;flex-wrap:wrap;align-items:center;width:100%}}
+.row-end{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.msg{font-size:.85rem;margin-right:auto}
+.msg.err{color:var(--warn)}
+.msg.ok{color:var(--ok)}
+.dlg{border:0;border-radius:14px;padding:0;width:min(720px,calc(100vw - 24px));max-height:min(86vh,900px);background:var(--bg);color:var(--fg);box-shadow:0 24px 60px rgba(18,48,90,.35)}
+.dlg[open]{display:flex;flex-direction:column}
+.dlg::backdrop{background:rgba(18,48,90,.45)}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--band);border-bottom:1px solid #c7e2f5}
+.dlg-head h3{margin:0;font-size:1.08rem;flex:1;min-width:0;overflow-wrap:anywhere}
+.dlg-x{flex:none;width:36px;height:36px;justify-content:center;padding:0;font-size:1.1rem;border-radius:50%;background:#fff}
+.dlg-body{overflow-y:auto;padding:14px 16px 18px;display:flex;flex-direction:column;gap:16px}
+.dlg-body .tag{cursor:default}
+.dlg-body section h2{margin-bottom:8px}
+.pill.self{color:var(--accent);border-color:var(--accent)}
+body:has(.dlg[open]){overflow:hidden}
+.news{width:min(520px,calc(100vw - 24px))}
+.news-date{margin:0;font-size:.82rem;color:var(--muted)}
+.news-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--charcoal);color:#fff;border:0;box-shadow:0 4px 14px rgba(18,48,90,.2);padding:9px 16px;border-radius:99px;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
+.banner{background:var(--warn-soft);border:1px solid var(--warn);border-radius:var(--r);padding:10px 14px;font-size:.88rem}
+mark{background:var(--hl);color:inherit;border-radius:2px}
+.lock{font-size:.8rem;color:var(--muted);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+footer{color:var(--muted);font-size:.78rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="band gutter">
+  <div class="inner">
+    <div class="top">
+      <div>
+        <h1><span class="mark" aria-hidden="true">藥</span><span><span class="name-shop" id="shop-name"></span>藥品儲位速查</span></h1>
+        <div class="sub"><span><span id="dot" class="dot"></span><span id="status">載入中…</span></span><span id="total"></span></div>
+      </div>
+      <div class="tools">
+        <button id="btn-add" class="primary" type="button">＋ 新增藥品</button>
+        <button id="btn-export" type="button">匯出 CSV</button>
+        <button id="btn-import" type="button">匯入</button>
+        <a class="btn-link" href="/import-guide.html">匯入格式說明</a>
+        <input id="file" type="file" accept=".csv,.json,.txt,text/csv,application/json" hidden>
+      </div>
+    </div>
+    <div>
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋商品名、學名或規格" aria-label="搜尋" enterkeyhint="search" autocomplete="off"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug">
+        <button class="clr" id="q-clear" type="button" aria-label="清除搜尋" hidden>✕</button>
+        <ul id="sug" class="sug" role="listbox" aria-label="搜尋建議" hidden></ul>
+      </div>
+      <div class="hint">輸入藥名會顯示它放在哪裡。要看某個儲位放了什麼，請在下方「儲位索引」展開該儲位。</div>
+    </div>
+  </div>
+</div>
+
+<main class="gutter">
+  <div class="inner">
+    <div id="banner" class="banner" hidden></div>
+
+    <div id="pass-panel" class="panel" hidden>
+      <h3>輸入藥局共用密碼</h3>
+      <div class="note">新增、修改、回報缺貨與匯入需要密碼。輸入一次後，這台裝置會記住。</div>
+      <form id="pass-form" class="grid">
+        <label>共用密碼<input id="f-pass" type="password" autocomplete="current-password" required></label>
+      </form>
+      <div class="row-end">
+        <span id="pass-msg" class="msg"></span>
+        <button id="pass-cancel" type="button">取消</button>
+        <button id="pass-go" class="primary" type="button">確認</button>
+      </div>
+    </div>
+
+    <div id="form-panel" class="panel" hidden>
+      <h3 id="form-title">新增藥品</h3>
+      <form id="form" class="grid" autocomplete="off">
+        <label>商品名<input id="f-brand" placeholder="例：脈優 Norvasc"></label>
+        <label>規格<input id="f-spec" placeholder="例：5mg 錠劑"></label>
+        <label>學名 / 成分<input id="f-name" placeholder="例：Amlodipine"></label>
+        <div class="field"><label for="f-loc">儲位編號 *（可加入多個）</label>
+          <div id="f-locs" class="loc-chips"></div>
+          <div class="rel">
+            <input id="f-loc" placeholder="點選已有儲位，或輸入新的後按 Enter" autocomplete="off"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="loc-sug">
+            <ul id="loc-sug" class="sug" role="listbox" aria-label="已有儲位" hidden></ul>
+          </div>
+        </div>
+        <label class="wide">備註<input id="f-note" placeholder="例：30 顆盒裝、冷藏"></label>
+      </form>
+      <div class="row-end">
+        <span id="form-msg" class="msg"></span>
+        <button id="form-cancel" type="button">取消</button>
+        <button id="form-save" class="primary" type="button">儲存</button>
+      </div>
+    </div>
+
+    <div id="import-panel" class="panel" hidden>
+      <h3>匯入預覽</h3>
+      <div id="import-info"></div>
+      <div class="note">欄位：商品名、規格、學名、儲位、備註、架上庫存不足（第一列為標題）。商品名＋規格＋學名都相同的品項會更新儲位與備註；任一邊學名空白時，商品名＋規格相同即視為同一項。其餘新增。<a href="/import-guide.html">查看完整格式說明與範本</a></div>
+      <div class="row-end">
+        <span id="import-msg" class="msg"></span>
+        <button id="import-cancel" type="button">取消</button>
+        <button id="import-go" class="primary" type="button">開始匯入</button>
+      </div>
+    </div>
+
+    <section id="alerts" class="alerts" hidden>
+      <h2>架上庫存不足，待補貨 <span id="alert-count" class="count"></span></h2>
+      <div id="alert-list"></div>
+    </section>
+
+    <div id="results"></div>
+
+    <footer><button id="btn-lock" class="lock" type="button" hidden>在這台裝置登出共用密碼</button></footer>
+  </div>
+</main>
+<dialog id="news-dlg" class="dlg news" aria-labelledby="news-title">
+  <div class="dlg-head">
+    <h3 id="news-title">網站更新</h3>
+    <button id="news-x" class="dlg-x" type="button" aria-label="關閉公告">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p id="news-date" class="news-date"></p>
+    <ul id="news-list" class="news-list"></ul>
+    <div class="row-end"><button id="news-ok" class="primary" type="button">知道了</button></div>
+  </div>
+</dialog>
+<dialog id="ingr-dlg" class="dlg" aria-labelledby="ingr-title">
+  <div class="dlg-head">
+    <h3 id="ingr-title">同成分藥品</h3>
+    <button id="ingr-close" class="dlg-x" type="button" aria-label="關閉，返回搜尋結果">✕</button>
+  </div>
+  <div id="ingr-body" class="dlg-body"></div>
+</dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+// ================= 設定 Settings =================
+// 依你的藥局修改這一段即可；其餘程式不必動。
+const SITE_CONFIG = {
+  // 顯示在頁首與瀏覽器分頁的店名，例如 '○○藥局'；留空則只顯示「藥品儲位速查」。
+  shopName: '',
+
+  // 儲位索引的分組規則。
+  // 1) 像「A1-3」這種「字母＋數字-編號」的儲位，會依破折號前的部分分組（A1、A2、B1…）。
+  shelfPattern: /^([A-Z]+\d+)-/,
+  // 2) 其他儲位依序比對下面的規則，符合第一條就放進該組；組別也依這個順序顯示。
+  groups: [
+    { name: '木櫃', match: loc => loc.startsWith('木櫃') },
+    { name: '冷藏', match: loc => loc.includes('冷藏') },
+    { name: '檯面', match: loc => loc.includes('檯') },
+  ],
+  // 3) 都不符合的儲位放在這一組，排在最後。
+  otherGroup: '其他',
+};
+
+// ---------- update notice ----------
+// 介面更新時，給每台裝置看一次的公告。要發布時：填入新的 id（任何沒用過的值）、
+// 日期與 2–5 句更新內容；每台裝置會看到一次，關閉後不再顯示。id 留空就不顯示。
+// 例：{ id: '2027-01-15-a', date: '2027 年 1 月 15 日', items: ['新增○○功能。'] }
+const ANNOUNCEMENT = { id: '', date: '', items: [] };
+</script>
+<script>
+(() => {
+  const API = '/api/drugs';
+  const POLL_MS = 20000; // every 20 s while the page is visible; also on returning to the tab
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    return n;
+  };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+  };
+
+  let drugs = [], etag = null, loaded = false;
+  let editingId = null, pendingImport = null, confirmDel = null, afterPass = null;
+  let pass = store.get('shelfPass');
+
+  const normLoc = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+  const LOC_SPLIT = /[、,，;；|\n]+/;
+  const normLocs = v => [...new Set((Array.isArray(v) ? v : String(v ?? '').split(LOC_SPLIT)).map(normLoc).filter(Boolean))];
+  const flat = s => String(s || '').toLowerCase().replace(/[\s\-_.\/]/g, '');
+  const keyOf = d => flat(d.brand) + '|' + flat(d.spec) + '|' + flat(d.name);
+  const title = d => d.brand || d.name;
+  // Same matching rule as the server's import: 商品名＋規格＋學名, or 商品名＋規格 alone
+  // when either side has no 學名 and it points to exactly one item.
+  const looseKey = d => flat(d.brand) + '|' + flat(d.spec);
+  function makeMatcher(items) {
+    const exact = new Map(), loose = new Map();
+    const add = (id, d) => {
+      exact.set(keyOf(d), id);
+      if (flat(d.brand)) loose.set(looseKey(d), [...new Set([...(loose.get(looseKey(d)) || []), id])]);
+    };
+    for (const [id, d] of Object.entries(items)) add(id, d);
+    return {
+      add,
+      find(d) {
+        const id = exact.get(keyOf(d));
+        if (id && items[id]) return {id};
+        if (!flat(d.brand)) return {id: null};
+        const c = (loose.get(looseKey(d)) || []).filter(i => items[i] && (!flat(items[i].name) || !flat(d.name)));
+        return c.length === 1 ? {id: c[0]} : c.length > 1 ? {ambiguous: true} : {id: null};
+      },
+    };
+  }
+  // Locations: letters/numbers first (A-Z, numeric-aware), then Chinese by stroke count.
+  const strokeColl = (() => { try { return new Intl.Collator('zh-Hant-TW-u-co-stroke', {numeric: true, sensitivity: 'base'}); } catch { return new Intl.Collator('zh-Hant', {numeric: true}); } })();
+  const isHan = s => /^[\u3400-\u9fff\uf900-\ufaff]/.test(s);
+  const locCompare = (a, b) => (isHan(a) - isHan(b)) || strokeColl.compare(a, b);
+  const fmtTime = iso => { try { return new Date(iso).toLocaleString('zh-TW', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}); } catch { return ''; } };
+
+  function toast(t) { const n = $('toast'); n.textContent = t; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => n.hidden = true, 2800); }
+  function banner(t) { const b = $('banner'); b.textContent = t || ''; b.hidden = !t; }
+  function status(t, cls) { $('status').textContent = t; $('dot').className = 'dot' + (cls ? ' ' + cls : ''); }
+
+  // ---------- network ----------
+  async function load() {
+    try {
+      const r = await fetch(API, {headers: etag ? {'if-none-match': etag} : {}, cache: 'no-store'});
+      if (r.status === 304) { status('已同步・' + new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit'}), 'live'); return; }
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      etag = r.headers.get('etag');
+      drugs = (j.items || []).map(d => ({...d, name: String(d.name || ''), brand: String(d.brand || ''), spec: String(d.spec || ''), locations: normLocs(d.locations ?? d.location), note: String(d.note || '')}));
+      loaded = true;
+      status('已同步・' + new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit'}), 'live');
+      banner('');
+      render();
+    } catch {
+      status('無法連線，稍後自動重試', 'bad');
+      if (!loaded) { $('results').replaceChildren(el('div', {class: 'empty'}, '暫時無法載入資料，請確認網路連線。')); }
+    }
+  }
+  let pollT;
+  function schedule() { clearTimeout(pollT); if (!document.hidden) pollT = setTimeout(async () => { await load(); schedule(); }, POLL_MS); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); schedule(); } else clearTimeout(pollT); });
+  window.addEventListener('focus', () => load());
+
+  function needPass(then) {
+    if (pass) return then();
+    afterPass = then;
+    $('form-panel').hidden = true; $('import-panel').hidden = true;
+    $('pass-msg').textContent = ''; $('f-pass').value = '';
+    $('pass-panel').hidden = false;
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    setTimeout(() => $('f-pass').focus(), 50);
+  }
+  async function submitPass() {
+    const p = $('f-pass').value;
+    if (!p) return;
+    $('pass-go').disabled = true;
+    try {
+      const r = await fetch(API + '?check=1', {headers: {'x-shelf-pass': p}, cache: 'no-store'});
+      if (r.ok) {
+        pass = p; store.set('shelfPass', p); $('pass-panel').hidden = true; $('btn-lock').hidden = false;
+        toast('密碼正確，這台裝置已可編輯');
+        const f = afterPass; afterPass = null; if (f) f();
+      } else { $('pass-msg').className = 'msg err'; $('pass-msg').textContent = '密碼錯誤，請再試一次。'; }
+    } catch { $('pass-msg').className = 'msg err'; $('pass-msg').textContent = '無法連線，請檢查網路。'; }
+    finally { $('pass-go').disabled = false; }
+  }
+
+  async function write(ops) {
+    let r;
+    try {
+      r = await fetch(API, {method: 'POST', headers: {'content-type': 'application/json', 'x-shelf-pass': pass || ''}, body: JSON.stringify({ops})});
+    } catch { throw new Error('無法連線，請檢查網路後再試。'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { pass = null; store.set('shelfPass', null); $('btn-lock').hidden = true; throw Object.assign(new Error('共用密碼已變更，請重新輸入。'), {auth: true}); }
+    if (!r.ok) throw new Error(j.error || '儲存失敗，請再試一次。');
+    etag = null; await load();
+    return j.results;
+  }
+  function failed(e, retry) { if (e.auth) { toast(e.message); needPass(retry); } else toast(e.message); }
+
+  // ---------- render ----------
+  function highlight(text, q) {
+    text = String(text || '');
+    if (!q) return text;
+    const i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return text;
+    const f = document.createDocumentFragment();
+    f.append(text.slice(0, i), el('mark', {}, text.slice(i, i + q.length)), text.slice(i + q.length));
+    return f;
+  }
+  // ---------- same-ingredient lookup ----------
+  // 學名 like "Amlodipine / Olmesartan" is split into ingredients; order and case don't matter.
+  const ingredients = name => [...new Set(String(name || '').split(/\s*[\/+&,，、;；]\s*|\s+and\s+/i).map(flat).filter(Boolean))].sort();
+  const nameColl = new Intl.Collator('zh-Hant', {numeric: true, sensitivity: 'base'});
+  const byTitleSpec = (a, b) => nameColl.compare(title(a), title(b)) || nameColl.compare(a.spec, b.spec);
+  // Read-only row for the pop-up: locations, names, spec, note, low-stock mark.
+  function ingrRow(d, selfId) {
+    return el('div', {class: 'row' + (d.low ? ' low' : '')},
+      el('div', {class: 'locs'}, d.locations.map(l => el('span', {class: 'tag big'}, l))),
+      el('div', {class: 'info'},
+        el('div', {class: 'name'}, title(d), d.spec ? el('span', {class: 'spec'}, d.spec) : null,
+          d.id === selfId ? el('span', {class: 'pill self'}, '目前藥品') : null, d.low ? el('span', {class: 'pill'}, '缺貨') : null),
+        d.brand && d.name ? el('div', {class: 'brand'}, d.name) : null,
+        d.note ? el('div', {class: 'note'}, d.note) : null));
+  }
+  function showSameIngredient(d0) {
+    const key = ingredients(d0.name), keyStr = key.join('|');
+    const same = [], related = [];
+    for (const d of drugs) {
+      const ing = ingredients(d.name);
+      if (!ing.length) continue;
+      if (ing.join('|') === keyStr) same.push(d);
+      else if (ing.some(i => key.includes(i))) related.push(d);
+    }
+    same.sort(byTitleSpec); related.sort((a, b) => nameColl.compare(a.name, b.name) || byTitleSpec(a, b));
+    $('ingr-title').textContent = '同成分：' + d0.name;
+    $('ingr-body').replaceChildren(...[
+      el('section', {}, el('h2', {}, '成分相同', el('span', {class: 'count'}, same.length)),
+        el('div', {class: 'list'}, same.map(d => ingrRow(d, d0.id)))),
+      related.length ? el('section', {}, el('h2', {}, '含相同成分的其他藥品', el('span', {class: 'count'}, related.length)),
+        el('div', {class: 'list'}, related.map(d => ingrRow(d, d0.id)))) : null,
+    ].filter(Boolean));
+    const dlg = $('ingr-dlg');
+    if (!dlg.open) dlg.showModal();
+    $('ingr-body').scrollTop = 0;
+    $('ingr-close').focus();
+  }
+  $('ingr-close').addEventListener('click', () => $('ingr-dlg').close());
+  // A click on the dimmed area outside the window closes it too.
+  $('ingr-dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+  function setQuery(v) { picked = null; $('q').value = v; closeSug(); render(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+
+  // ---------- suggestions ----------
+  let picked = null, sugOpen = false, sugIdx = -1, sugItems = [];
+  const labelOf = d => title(d) + (d.spec ? ' ' + d.spec : '');
+  function searchAll(qRaw) {
+    const qf = flat(qRaw);
+    const qLoc = normLoc(qRaw).replace(/[\-_.\/]/g, '');
+    const score = d => {
+      const fs = [flat(d.brand), flat(d.name), flat(d.spec)];
+      return fs.some(f => f && f.startsWith(qf)) ? 0 : fs.some(f => f.includes(qf)) ? 1 : -1;
+    };
+    const drugHits = qf ? drugs.map(d => [score(d), d]).filter(x => x[0] >= 0)
+      .sort((a, b) => a[0] - b[0] || title(a[1]).localeCompare(title(b[1]))).map(x => x[1]) : [];
+    // Location codes are no longer searched here; locations are browsed in the index.
+    return {drugHits, locHits: []};
+  }
+  function closeSug() { sugOpen = false; sugIdx = -1; renderSug(); }
+  function renderSug() {
+    const ul = $('sug'), q = $('q'), qRaw = q.value.trim();
+    sugItems = [];
+    if (sugOpen && qRaw && loaded) {
+      const {drugHits, locHits} = searchAll(qRaw);
+      const ds = drugHits.slice(0, 7).map(d => ({type: 'drug', d}));
+      const ls = locHits.slice(0, 4).map(([loc, items]) => ({type: 'loc', loc, n: items.length}));
+      sugItems = (looksLoc(qRaw) ? [...ls, ...ds] : [...ds, ...ls]).slice(0, 8);
+      const total = drugHits.length + locHits.length;
+      if (sugItems.length && total > sugItems.length) sugItems.push({type: 'all', total});
+    }
+    if (sugIdx >= sugItems.length) sugIdx = sugItems.length - 1;
+    ul.replaceChildren(...sugItems.map((it, i) => {
+      const attrs = {id: 'sug-' + i, role: 'option', 'aria-selected': String(i === sugIdx), class: it.type === 'all' ? 'all' : '',
+        onmousedown: e => e.preventDefault(), onclick: () => choose(i)};
+      if (it.type === 'drug') return el('li', attrs, el('span', {class: 'kind'}, '藥品'),
+        el('div', {class: 'main'}, el('div', {class: 't'}, highlight(title(it.d), qRaw), it.d.spec ? el('span', {class: 'spec'}, highlight(it.d.spec, qRaw)) : null),
+          it.d.brand && it.d.name ? el('div', {class: 's'}, highlight(it.d.name, qRaw)) : null),
+        el('span', {class: 'tag'}, it.d.locations[0] || '', it.d.locations.length > 1 ? ` +${it.d.locations.length - 1}` : ''));
+      if (it.type === 'loc') return el('li', attrs, el('span', {class: 'kind'}, '儲位'),
+        el('div', {class: 'main'}, el('span', {class: 'tag'}, it.loc)), el('span', {class: 's'}, it.n + ' 項藥品'));
+      return el('li', attrs, `顯示全部 ${it.total} 筆結果`);
+    }));
+    ul.hidden = !sugItems.length;
+    q.setAttribute('aria-expanded', String(!ul.hidden));
+    if (sugIdx >= 0) { q.setAttribute('aria-activedescendant', 'sug-' + sugIdx); $('sug-' + sugIdx).scrollIntoView({block: 'nearest'}); }
+    else q.removeAttribute('aria-activedescendant');
+  }
+  function choose(i) {
+    const it = sugItems[i];
+    if (!it) return;
+    if (it.type === 'drug') { $('q').value = labelOf(it.d); picked = {id: it.d.id, label: labelOf(it.d)}; closeSug(); render(); }
+    else if (it.type === 'loc') setQuery(it.loc);
+    else { closeSug(); render(); }
+  }
+  const tagBtn = (loc, cls = 'tag', extra) => el('span', {class: cls, role: 'button', tabindex: '0', title: '在儲位索引打開這個儲位',
+    onclick: () => goToLocation(loc), onkeydown: e => { if (e.key === 'Enter') goToLocation(loc); }}, loc, extra);
+  // Clears the search, opens the location (and its group) in the index, and scrolls to it.
+  function goToLocation(loc) {
+    if ($('ingr-dlg').open) $('ingr-dlg').close();
+    openGroups.add(groupOf(loc)); saveOpenGroups();
+    openLocs.add(loc); saveOpenLocs();
+    setQuery('');
+    requestAnimationFrame(() => {
+      const target = [...document.querySelectorAll('.locd')].find(e => e.dataset.loc === loc);
+      if (target) { target.scrollIntoView({block: 'start', behavior: 'smooth'}); target.querySelector('summary').focus({preventScroll: true}); }
+    });
+  }
+
+  // ---------- rename a location everywhere ----------
+  // Renaming changes the location on every drug stored there. `where` tells apart the
+  // same location drawn in several places (the index, a location card) so one editor opens.
+  let renaming = null, indexEdit = false;
+  function startRename(loc, where) {
+    renaming = {loc, where};
+    render(true);
+    setTimeout(() => { const i = $('loc-rename-input'); if (i) { i.focus(); i.select(); } }, 30);
+  }
+  function cancelRename() { if (!renaming) return; renaming = null; render(); }
+  function renameEditor(loc) {
+    const n = drugs.filter(d => d.locations.includes(loc)).length;
+    const keep = e => e.preventDefault();
+    const warn = el('div', {class: 'rename-warn', role: 'status'});
+    const inp = el('input', {id: 'loc-rename-input', class: 'loc-input', value: loc, autocomplete: 'off', 'aria-label': `將儲位 ${loc} 改名為`,
+      oninput: () => {
+        const v = normLoc(inp.value);
+        const m = v && v !== loc ? drugs.filter(d => d.locations.includes(v)).length : 0;
+        warn.textContent = m ? `${v} 已經有 ${m} 項藥品，儲存後兩個儲位會合併成 ${v}。` : '';
+      },
+      onkeydown: e => {
+        if (e.key === 'Enter') { e.preventDefault(); commitRename(loc, inp.value); }
+        else if (e.key === 'Escape') { e.preventDefault(); cancelRename(); }
+      },
+      onblur: cancelRename});
+    return el('div', {class: 'loc-rename'},
+      el('div', {class: 'rename-row'}, inp,
+        el('button', {type: 'button', class: 'primary', onmousedown: keep, onclick: () => commitRename(loc, inp.value)}, '儲存'),
+        el('button', {type: 'button', onmousedown: keep, onclick: cancelRename}, '取消')),
+      el('div', {class: 'rename-hint'}, `改名會套用到放在 ${loc} 的 ${n} 項藥品。`), warn);
+  }
+  async function commitRename(from, value) {
+    if (!renaming) return;
+    const to = normLoc(value);
+    if (!to || to === from) return cancelRename();
+    renaming = null; render();
+    try {
+      const [n] = await write([{op: 'locRenameAll', from, to}]);
+      toast(`儲位 ${from} 已改名為 ${to}，共 ${n} 項藥品`);
+      if (openLocs.delete(from)) { openLocs.add(to); saveOpenLocs(); render(); }
+    } catch (e) { failed(e, () => commitRename(from, value)); }
+  }
+  // ---------- location index groups ----------
+  // Rules come from SITE_CONFIG at the top: shelf codes like "A1-3" group by "A1",
+  // then the named groups in order, then everything else in `otherGroup`.
+  const GROUP_ORDER = [...SITE_CONFIG.groups.map(g => g.name), SITE_CONFIG.otherGroup];
+  function groupOf(loc) {
+    const m = SITE_CONFIG.shelfPattern && SITE_CONFIG.shelfPattern.exec(loc);
+    if (m) return m[1];
+    for (const g of SITE_CONFIG.groups) if (g.match(loc)) return g.name;
+    return SITE_CONFIG.otherGroup;
+  }
+  const groupCompare = (a, b) => {
+    const ia = GROUP_ORDER.indexOf(a), ib = GROUP_ORDER.indexOf(b);
+    if (ia < 0 && ib < 0) return strokeColl.compare(a, b);
+    return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib);
+  };
+  const openGroups = (() => { try { return new Set(JSON.parse(localStorage.getItem('openGroups') || '[]')); } catch { return new Set(); } })();
+  const saveOpenGroups = () => { try { localStorage.setItem('openGroups', JSON.stringify([...openGroups])); } catch {} };
+  const openLocs = (() => { try { return new Set(JSON.parse(localStorage.getItem('openLocs') || '[]')); } catch { return new Set(); } })();
+  const saveOpenLocs = () => { try { localStorage.setItem('openLocs', JSON.stringify([...openLocs])); } catch {} };
+  // One collapsible row per location; its drugs are drawn when it is opened.
+  function locDetails(loc, items) {
+    const fill = box => box.replaceChildren(...items.map(d => drugRow(d, '', 'idx:' + loc, loc)));
+    const body = el('div', {class: 'locd-body'});
+    const det = el('details', {class: 'locd', open: openLocs.has(loc), 'data-loc': loc},
+      el('summary', {},
+        el('span', {class: 'tag big'}, loc),
+        el('span', {class: 'count'}, items.length + ' 項'),
+        indexEdit ? el('button', {type: 'button', class: 'rename-btn', title: '幫這個儲位改名，套用到所有放在這裡的藥品',
+          onclick: e => { e.preventDefault(); e.stopPropagation(); startRename(loc, 'index'); }}, '✎ 改名') : null),
+      body);
+    if (det.open) fill(body);
+    det.addEventListener('toggle', () => {
+      if (det.open) { openLocs.add(loc); if (!body.firstChild) fill(body); } else openLocs.delete(loc);
+      saveOpenLocs();
+    });
+    return det;
+  }
+
+  const renamingHere = (loc, where) => renaming && renaming.loc === loc && renaming.where === where;
+  // Header of a location card: the tag, its count, and a rename button.
+  const locHead = (loc, n, where) => el('div', {class: 'loc-head'},
+    renamingHere(loc, where) ? renameEditor(loc) : [
+      tagBtn(loc, 'tag big'), el('span', {class: 'count'}, n + ' 項'),
+      el('button', {type: 'button', class: 'rename-btn', title: '幫這個儲位改名，套用到所有放在這裡的藥品',
+        onclick: () => needPass(() => startRename(loc, where))}, '✎ 改名')]);
+
+  // `hereLoc`: inside a location's own list, that location's tag is left out.
+  function drugRow(d, q, where, hereLoc) {
+    const acts = el('div', {class: 'acts'},
+      d.name ? el('button', {type: 'button', title: '列出成分相同的所有藥品', onclick: () => showSameIngredient(d)}, '查同成分') : null,
+      el('button', {type: 'button', class: d.low ? 'warn-on' : '', onclick: () => toggleLow(d)}, d.low ? '已補貨' : '架上庫存不足'),
+      el('button', {type: 'button', onclick: () => needPass(() => openForm(d))}, '編輯'),
+      confirmDel === d.id
+        ? el('button', {type: 'button', class: 'danger', onclick: () => removeDrug(d)}, '確定刪除？')
+        : el('button', {type: 'button', onclick: () => { confirmDel = d.id; render(); setTimeout(() => { if (confirmDel === d.id) { confirmDel = null; render(); } }, 4000); }}, '刪除'));
+    return el('div', {class: 'row' + (d.low ? ' low' : '')},
+      (() => { const ls = d.locations.filter(l => l !== hereLoc); return ls.length ? el('div', {class: 'locs'}, hereLoc ? el('span', {class: 'also'}, '也放在') : null, ls.map(l => tagBtn(l, hereLoc ? 'tag' : 'tag big'))) : null; })(),
+      el('div', {class: 'info'},
+        el('div', {class: 'name'}, highlight(title(d), q), d.spec ? el('span', {class: 'spec'}, highlight(d.spec, q)) : null, d.low ? el('span', {class: 'pill'}, '缺貨') : null),
+        d.brand && d.name ? el('div', {class: 'brand'}, highlight(d.name, q)) : null,
+        d.note ? el('div', {class: 'note'}, d.note) : null),
+      acts);
+  }
+  // Groups drugs by location; a drug in several locations appears in each group.
+  function byLocation(list) {
+    const m = new Map();
+    for (const d of list) for (const loc of d.locations) { if (!m.has(loc)) m.set(loc, []); m.get(loc).push(d); }
+    for (const arr of m.values()) arr.sort((a, b) => title(a).localeCompare(title(b)));
+    return [...m.entries()].sort((a, b) => locCompare(a[0], b[0]));
+  }
+
+  function render(force) {
+    // Leave the page alone while someone is typing in a location tag; redraw when they finish.
+    if (!force && renaming && $('loc-rename-input')) return;
+    const qRaw = $('q').value.trim();
+    $('q-clear').hidden = !qRaw;
+    if (picked && qRaw !== picked.label) picked = null;
+    if (sugOpen) renderSug();
+    $('total').textContent = drugs.length ? `共 ${drugs.length} 項・${new Set(drugs.flatMap(d => d.locations)).size} 個儲位` : '';
+
+    const lows = drugs.filter(d => d.low).sort((a, b) => String(b.lowAt || '').localeCompare(String(a.lowAt || '')));
+    $('alerts').hidden = !lows.length;
+    $('alert-count').textContent = lows.length;
+    $('alert-list').replaceChildren(...lows.map(d => el('div', {class: 'alert-row'},
+      el('div', {class: 'alert-locs'}, d.locations.map(l => tagBtn(l))),
+      el('div', {class: 'info'}, el('div', {class: 'name'}, title(d), d.spec ? el('span', {class: 'spec'}, d.spec) : null), el('div', {class: 'when'}, (d.brand && d.name ? d.name + '・' : '') + '回報於 ' + fmtTime(d.lowAt))),
+      el('button', {type: 'button', onclick: () => toggleLow(d)}, '已補貨，取消提醒'))));
+
+    const out = $('results'); out.replaceChildren();
+    if (!loaded) { out.append(el('div', {class: 'empty'}, '正在載入藥品資料…')); return; }
+    if (!qRaw) {
+      if (!drugs.length) { out.append(el('div', {class: 'empty'}, '目前還沒有任何藥品。按「＋ 新增藥品」建立第一筆，或用「匯入」一次載入 CSV。')); return; }
+      const groups = byLocation(drugs);
+      const byGroup = new Map();
+      for (const [loc, items] of groups) {
+        const g = groupOf(loc);
+        if (!byGroup.has(g)) byGroup.set(g, []);
+        byGroup.get(g).push([loc, items]);
+      }
+      const names = [...byGroup.keys()].sort(groupCompare);
+      const allOpen = names.every(g => openGroups.has(g));
+      out.append(el('section', {},
+        el('h2', {}, '儲位索引', el('span', {class: 'count'}, groups.length),
+          el('button', {type: 'button', class: 'h2-btn', onmousedown: e => e.preventDefault(),
+            onclick: () => { if (allOpen) { openGroups.clear(); openLocs.clear(); saveOpenLocs(); } else names.forEach(g => openGroups.add(g)); saveOpenGroups(); render(); }},
+            allOpen ? '全部收合' : '全部展開'),
+          el('button', {type: 'button', class: 'h2-btn', 'aria-pressed': String(indexEdit), onmousedown: e => e.preventDefault(),
+            onclick: () => { if (indexEdit) { indexEdit = false; renaming = null; render(); } else needPass(() => { indexEdit = true; render(); }); }},
+            indexEdit ? '完成' : '✎ 改儲位名稱')),
+        indexEdit ? el('p', {class: 'picked-note'}, '按儲位旁的「✎ 改名」。改名會套用到放在這個儲位的所有藥品。') : null,
+        el('div', {class: 'groups'}, names.map(g => {
+            const list = byGroup.get(g);
+            const nDrugs = new Set(list.flatMap(([, items]) => items.map(d => d.id))).size;
+            const det = el('details', {class: 'group', open: openGroups.has(g) || (renaming && renaming.where === 'index' && list.some(([l]) => l === renaming.loc))},
+              el('summary', {}, el('span', {class: 'gname'}, g), el('span', {class: 'count'}, list.length),
+                el('span', {class: 'gmeta'}, `${nDrugs} 項藥品`)),
+              el('div', {class: 'locs-list'}, list.map(([loc, items]) =>
+                renamingHere(loc, 'index') ? el('div', {class: 'locd-rename'}, renameEditor(loc)) : locDetails(loc, items))));
+            det.addEventListener('toggle', () => { if (det.open) openGroups.add(g); else openGroups.delete(g); saveOpenGroups(); });
+            return det;
+          }))));
+      return;
+    }
+    const pd = picked && drugs.find(d => d.id === picked.id);
+    if (pd) {
+      out.append(el('section', {}, el('h2', {}, '藥品'), el('div', {class: 'list'}, drugRow(pd, '', 'picked'))));
+      const cards = pd.locations.map(loc => [loc, drugs.filter(d => d.id !== pd.id && d.locations.includes(loc)).sort((a, b) => title(a).localeCompare(title(b)))]).filter(([, a]) => a.length);
+      if (cards.length) {
+        const sec = el('section', {style: 'margin-top:18px'}, el('h2', {}, '同一儲位的其他藥品'));
+        for (const [loc, same] of cards) sec.append(el('div', {class: 'loc-card'},
+          locHead(loc, same.length + 1, 'pick'),
+          same.map(d => drugRow(d, '', 'pick:' + loc))));
+        out.append(sec);
+      }
+      return;
+    }
+    const {drugHits, locHits} = searchAll(qRaw);
+    if (drugHits.length) out.append(el('section', {}, el('h2', {}, '藥品', el('span', {class: 'count'}, drugHits.length)),
+      el('div', {class: 'list'}, drugHits.slice(0, 200).map(d => drugRow(d, qRaw, 'list')))));
+    if (locHits.length) {
+      const s = el('section', {style: drugHits.length ? 'margin-top:18px' : ''}, el('h2', {}, '儲位', el('span', {class: 'count'}, locHits.length)));
+      for (const [loc, items] of locHits.slice(0, 50)) s.append(el('div', {class: 'loc-card'},
+        locHead(loc, items.length, 'card'),
+        items.map(d => drugRow(d, '', 'loc:' + loc))));
+      out.append(s);
+    }
+    if (!drugHits.length && !locHits.length) out.append(el('div', {class: 'empty'}, `找不到「${qRaw}」。`,
+      el('div', {style: 'margin-top:10px'}, el('button', {type: 'button', class: 'primary', onclick: () => needPass(() => openForm(null, qRaw))}, `新增「${qRaw}」`))));
+  }
+
+  // ---------- location picker (form field and in-place tag editor) ----------
+  // Opens on focus without typing. Letters/numbers A-Z, then Chinese by strokes;
+  // once something is typed, matching locations move to the top.
+  function makeLocPicker(inp, ul, prefix, {onPick, exclude = () => [], onEnter, onEscape, onBlur, stayOpen = false}) {
+    let open = false, idx = -1, items = [], typed = false;
+    function draw() {
+      const counts = new Map();
+      for (const d of drugs) for (const l of d.locations) counts.set(l, (counts.get(l) || 0) + 1);
+      const ex = new Set(exclude());
+      const all = [...counts.keys()].filter(l => !ex.has(l)).sort(locCompare);
+      const raw = typed ? inp.value.trim() : '', qf = flat(raw);
+      let matched = [], rest = all;
+      if (qf) {
+        const pre = all.filter(l => flat(l).startsWith(qf)), mid = all.filter(l => !flat(l).startsWith(qf) && flat(l).includes(qf));
+        matched = [...pre, ...mid];
+        rest = all.filter(l => !matched.includes(l));
+      }
+      items = open ? [...matched, ...rest] : [];
+      if (idx >= items.length) idx = items.length - 1;
+      const sec = t => el('li', {class: 'sec', role: 'presentation', onmousedown: e => e.preventDefault()}, t);
+      const li = (loc, i) => el('li', {id: prefix + '-' + i, role: 'option', 'aria-selected': String(i === idx),
+        onmousedown: e => e.preventDefault(), onclick: () => pick(i)},
+        el('span', {class: 'tag'}, highlight(loc, raw)), el('span', {class: 's'}, counts.get(loc) + ' 項藥品'));
+      const kids = [];
+      if (open) {
+        if (qf && matched.length) kids.push(sec('符合「' + raw + '」'));
+        matched.forEach((l, i) => kids.push(li(l, i)));
+        if (qf && matched.length && rest.length) kids.push(sec('其他儲位'));
+        rest.forEach((l, i) => kids.push(li(l, matched.length + i)));
+      }
+      ul.replaceChildren(...kids);
+      ul.hidden = !items.length;
+      inp.setAttribute('aria-expanded', String(!ul.hidden));
+      const cur = idx >= 0 && document.getElementById(prefix + '-' + idx);
+      if (cur) { inp.setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({block: 'nearest'}); }
+      else { inp.removeAttribute('aria-activedescendant'); ul.scrollTop = 0; }
+    }
+    function pick(i) {
+      const v = items[i];
+      if (v == null) return;
+      if (stayOpen) { idx = -1; } else { open = false; idx = -1; }
+      onPick(v);
+      draw();
+    }
+    const close = () => { open = false; idx = -1; draw(); };
+    inp.addEventListener('focus', () => { open = true; idx = -1; typed = false; draw(); });
+    inp.addEventListener('click', () => { if (!open) { open = true; draw(); } });
+    inp.addEventListener('input', () => { open = true; idx = -1; typed = true; draw(); });
+    inp.addEventListener('blur', () => { close(); if (onBlur) onBlur(); });
+    inp.addEventListener('keydown', e => {
+      const isOpen = !ul.hidden;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation();
+        if (!isOpen) { open = true; draw(); if (ul.hidden) return; }
+        const n = items.length;
+        idx = e.key === 'ArrowDown' ? (idx + 1) % n : (idx <= 0 ? n - 1 : idx - 1);
+        draw();
+      } else if (e.key === 'Enter') {
+        if (isOpen && idx >= 0) { e.preventDefault(); e.stopPropagation(); pick(idx); }
+        else if (onEnter && onEnter()) { e.preventDefault(); e.stopPropagation(); }
+      } else if (e.key === 'Escape') {
+        if (isOpen) { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (onEscape && onEscape()) { e.preventDefault(); e.stopPropagation(); }
+      }
+    });
+    return {draw: () => { if (open) draw(); }};
+  }
+
+  // Locations in the add/edit form: chosen ones show as chips above the input.
+  let formLocs = [];
+  function renderFormLocs() {
+    $('f-locs').replaceChildren(...formLocs.map(loc => el('span', {class: 'tag chip'}, loc,
+      el('button', {type: 'button', class: 'x', 'aria-label': '移除儲位 ' + loc, onclick: () => { formLocs = formLocs.filter(l => l !== loc); renderFormLocs(); formPicker.draw(); }}, '×'))));
+  }
+  function addFormLocs(v) {
+    for (const l of normLocs(v)) if (!formLocs.includes(l)) formLocs.push(l);
+    $('f-loc').value = '';
+    renderFormLocs();
+  }
+  const formPicker = makeLocPicker($('f-loc'), $('loc-sug'), 'fl', {
+    stayOpen: true,
+    exclude: () => formLocs,
+    onPick: v => addFormLocs(v),
+    onEnter: () => { if (!$('f-loc').value.trim()) return false; addFormLocs($('f-loc').value); formPicker.draw(); return true; },
+  });
+
+  // ---------- actions ----------
+  const looksLoc = s => /^[A-Za-z]{1,2}[-\s]?\d/.test(s || '');
+  function openForm(d, prefill) {
+    editingId = d ? d.id : null;
+    $('form-title').textContent = d ? '編輯藥品' : '新增藥品';
+    $('f-brand').value = d ? d.brand : (prefill && !looksLoc(prefill) ? prefill : '');
+    $('f-spec').value = d ? d.spec : '';
+    $('f-name').value = d ? d.name : '';
+    formLocs = d ? [...d.locations] : (looksLoc(prefill) ? [normLoc(prefill)] : []);
+    $('f-loc').value = '';
+    renderFormLocs();
+    $('f-note').value = d ? d.note : '';
+    $('form-msg').textContent = '';
+    $('import-panel').hidden = true; $('form-panel').hidden = false;
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    setTimeout(() => $('f-brand').focus(), 50);
+  }
+  async function saveForm() {
+    const data = {brand: $('f-brand').value.trim(), spec: $('f-spec').value.trim(), name: $('f-name').value.trim(), locations: normLocs([...formLocs, ...normLocs($('f-loc').value)]), note: $('f-note').value.trim()};
+    const msg = $('form-msg'); msg.className = 'msg err';
+    if (!(data.brand || data.name) || !data.locations.length) { msg.textContent = '請填寫商品名或學名，以及至少一個儲位。'; return; }
+    const dup = drugs.find(x => x.id !== editingId && keyOf(x) === keyOf(data));
+    if (dup && !saveForm.force) { msg.textContent = `已有相同藥品（儲位 ${dup.locations.join('、')}）。再按一次儲存仍會新增。`; saveForm.force = true; setTimeout(() => saveForm.force = false, 5000); return; }
+    saveForm.force = false;
+    $('form-save').disabled = true; msg.textContent = '儲存中…'; msg.className = 'msg';
+    try {
+      await write([editingId ? {op: 'edit', id: editingId, data} : {op: 'add', data}]);
+      toast((editingId ? '已更新：' : '已新增：') + title(data) + ' → ' + data.locations.join('、'));
+      $('form-panel').hidden = true; editingId = null;
+      setQuery(title(data));
+    } catch (e) { msg.className = 'msg err'; msg.textContent = e.message; if (e.auth) needPass(() => { $('form-panel').hidden = false; }); }
+    finally { $('form-save').disabled = false; }
+  }
+  function toggleLow(d) {
+    needPass(async () => {
+      try { await write([{op: 'low', id: d.id, low: !d.low}]); toast(!d.low ? `已回報架上庫存不足：${title(d)}` : `已取消提醒：${title(d)}`); }
+      catch (e) { failed(e, () => toggleLow(d)); }
+    });
+  }
+  function removeDrug(d) {
+    confirmDel = null;
+    needPass(async () => {
+      try { await write([{op: 'delete', id: d.id}]); toast('已刪除：' + title(d)); }
+      catch (e) { failed(e, () => removeDrug(d)); }
+    });
+  }
+
+  // ---------- export ----------
+  const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  $('btn-export').addEventListener('click', () => {
+    if (!drugs.length) { toast('目前沒有資料可匯出'); return; }
+    const rows = [['商品名', '規格', '學名', '儲位', '備註', '架上庫存不足']];
+    const sorted = [...drugs].sort((a, b) => locCompare(a.locations[0] || '', b.locations[0] || '') || title(a).localeCompare(title(b)));
+    for (const d of sorted) rows.push([d.brand, d.spec, d.name, d.locations.join('、'), d.note, d.low ? '是' : '']);
+    const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+    const a = el('a', {href: URL.createObjectURL(blob), download: `藥品儲位_${new Date().toISOString().slice(0, 10)}.csv`});
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  // ---------- import ----------
+  function parseCSV(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',' || c === '\t') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(x => x.trim()));
+  }
+  const HEAD = {
+    name: ['學名', '成分', '藥名', '品名', 'name', 'generic', 'genericname'],
+    brand: ['商品名', '商品', 'brand', 'brandname', 'tradename'],
+    location: ['儲位', '儲位編號', '位置', '架位', 'location', 'loc', 'shelf'],
+    spec: ['規格', '劑量', '含量', 'spec', 'strength', 'dose'],
+    note: ['備註', 'note', 'notes', 'memo'],
+    low: ['架上庫存不足', '庫存不足', '缺貨', 'low'],
+  };
+  const truthy = v => v === true || ['是', 'y', 'yes', 'true', '1', 'v', '✓'].includes(String(v ?? '').trim().toLowerCase());
+  function toRecords(text, fname) {
+    text = text.replace(/^﻿/, '');
+    let objs;
+    if (/\.json$/i.test(fname) || /^\s*[\[{]/.test(text)) {
+      const j = JSON.parse(text); objs = Array.isArray(j) ? j : (j.drugs || j.items || []);
+    } else {
+      const rows = parseCSV(text);
+      if (rows.length < 2) return [];
+      const head = rows[0].map(flat), idx = {};
+      for (const [k, names] of Object.entries(HEAD)) idx[k] = head.findIndex(h => names.map(flat).includes(h));
+      if (idx.name < 0 && idx.brand < 0) idx.brand = 0;
+      if (idx.location < 0) idx.location = head.length > 3 ? 3 : 1;
+      objs = rows.slice(1).map(r => Object.fromEntries(Object.entries(idx).filter(([, i]) => i >= 0).map(([k, i]) => [k, r[i]])));
+    }
+    const recs = objs.map(o => ({
+      name: String(o.name ?? o['學名'] ?? '').trim(), brand: String(o.brand ?? o['商品名'] ?? '').trim(), spec: String(o.spec ?? o['規格'] ?? '').trim(),
+      locations: normLocs(o.locations ?? o.location ?? o['儲位'] ?? ''), note: String(o.note ?? o['備註'] ?? '').trim(), low: truthy(o.low ?? o['架上庫存不足'] ?? o['庫存不足']),
+    })).filter(o => (o.name || o.brand) && o.locations.length);
+    // Several rows for the same item (one row per location) become one item with all their locations.
+    const merged = new Map();
+    for (const r of recs) {
+      const m = merged.get(keyOf(r));
+      if (!m) { merged.set(keyOf(r), {...r, locations: [...r.locations]}); continue; }
+      for (const l of r.locations) if (!m.locations.includes(l)) m.locations.push(l);
+      if (r.note) m.note = r.note;
+      m.low = m.low || r.low;
+    }
+    return [...merged.values()];
+  }
+  $('btn-import').addEventListener('click', () => needPass(() => $('file').click()));
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    let recs;
+    try { recs = toRecords(await f.text(), f.name); } catch { toast('無法讀取檔案，請確認是 CSV（UTF-8）或 JSON'); return; }
+    if (!recs.length) { toast('檔案中沒有可匯入的品項（需要商品名或學名，以及儲位欄）'); return; }
+    const sim = Object.fromEntries(drugs.map(d => [d.id, d]));
+    const m = makeMatcher(sim), touched = new Set();
+    let add = 0, upd = 0, same = 0, skip = 0;
+    recs.forEach((r, i) => {
+      const f = m.find(r);
+      if (f.ambiguous) { skip++; return; }
+      if (!f.id) { const nid = 'new:' + i; sim[nid] = r; m.add(nid, r); touched.add(nid); add++; return; }
+      if (touched.has(f.id)) return;
+      touched.add(f.id);
+      const ex = sim[f.id];
+      if (!ex.name && r.name) { sim[f.id] = {...ex, name: r.name}; m.add(f.id, sim[f.id]); }
+      if (ex.name === (ex.name || r.name) && ex.locations.length === r.locations.length && r.locations.every(l => ex.locations.includes(l)) && (!r.note || ex.note === r.note) && !!ex.low === r.low) same++;
+      else upd++;
+    });
+    pendingImport = recs;
+    $('import-info').textContent = `「${f.name}」共 ${recs.length} 項藥品：新增 ${add}、更新 ${upd}、未變更 ${same}` +
+      (skip ? `、略過 ${skip}（商品名＋規格對到網站上不只一項藥品，請在試算表補上學名）` : '') + '。';
+    $('import-msg').textContent = '';
+    $('import-go').disabled = add + upd === 0;
+    $('form-panel').hidden = true; $('import-panel').hidden = false;
+  });
+  $('import-cancel').addEventListener('click', () => { pendingImport = null; $('import-panel').hidden = true; });
+  $('import-go').addEventListener('click', async () => {
+    if (!pendingImport) return;
+    const recs = pendingImport;
+    $('import-go').disabled = true;
+    const msg = $('import-msg'); msg.className = 'msg'; msg.textContent = '匯入中…';
+    try {
+      let added = 0, updated = 0, skipped = 0;
+      for (let i = 0; i < recs.length; i += 2000) {
+        const [res] = await write([{op: 'import', records: recs.slice(i, i + 2000)}]);
+        added += res.added; updated += res.updated; skipped += res.skipped || 0;
+        msg.textContent = `匯入中… ${Math.min(i + 2000, recs.length)}/${recs.length}`;
+      }
+      pendingImport = null; $('import-panel').hidden = true;
+      toast(`匯入完成：新增 ${added}、更新 ${updated}` + (skipped ? `、略過 ${skipped}` : ''));
+    } catch (e) { msg.className = 'msg err'; msg.textContent = e.message; $('import-go').disabled = false; if (e.auth) needPass(() => {}); }
+  });
+
+  // ---------- update notice (once per device) ----------
+  function showAnnouncement() {
+    const a = typeof ANNOUNCEMENT === 'object' && ANNOUNCEMENT;
+    if (!a || !a.id || !a.items?.length) return;
+    if (store.get('seenAnnouncement') === a.id) return;
+    $('news-date').textContent = a.date ? a.date + '更新' : '';
+    $('news-list').replaceChildren(...a.items.map(t => el('li', {}, t)));
+    const dlg = $('news-dlg');
+    dlg.addEventListener('close', () => store.set('seenAnnouncement', a.id), {once: true});
+    dlg.showModal();
+    $('news-ok').focus();
+  }
+  $('news-ok').addEventListener('click', () => $('news-dlg').close());
+  $('news-x').addEventListener('click', () => $('news-dlg').close());
+  $('news-dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+  // ---------- wiring ----------
+  let qTimer;
+  $('q').addEventListener('input', () => { picked = null; sugOpen = true; sugIdx = -1; renderSug(); clearTimeout(qTimer); qTimer = setTimeout(render, 80); });
+  $('q').addEventListener('focus', () => { if ($('q').value.trim() && !picked) { sugOpen = true; renderSug(); } });
+  $('q').addEventListener('blur', () => closeSug());
+  $('q').addEventListener('keydown', e => {
+    const open = !$('sug').hidden;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) { sugOpen = true; sugIdx = -1; renderSug(); if ($('sug').hidden) return; }
+      const n = sugItems.length;
+      sugIdx = e.key === 'ArrowDown' ? (sugIdx + 1) % n : (sugIdx <= 0 ? n - 1 : sugIdx - 1);
+      renderSug();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (open && sugIdx >= 0) choose(sugIdx); else { closeSug(); clearTimeout(qTimer); render(); }
+    } else if (e.key === 'Escape') {
+      if (open) closeSug(); else setQuery('');
+    }
+  });
+  $('q-clear').addEventListener('click', () => { setQuery(''); $('q').focus(); });
+  $('btn-add').addEventListener('click', () => needPass(() => openForm(null, $('q').value.trim())));
+  $('form-cancel').addEventListener('click', () => { $('form-panel').hidden = true; editingId = null; });
+  $('form-save').addEventListener('click', saveForm);
+  $('form').addEventListener('submit', e => { e.preventDefault(); saveForm(); });
+  $('form').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveForm(); } });
+  $('pass-go').addEventListener('click', submitPass);
+  $('pass-form').addEventListener('submit', e => { e.preventDefault(); submitPass(); });
+  $('pass-cancel').addEventListener('click', () => { $('pass-panel').hidden = true; afterPass = null; });
+  $('btn-lock').hidden = !pass;
+  $('btn-lock').addEventListener('click', () => { pass = null; store.set('shelfPass', null); $('btn-lock').hidden = true; toast('已在這台裝置登出'); });
+
+  if (SITE_CONFIG.shopName) { $('shop-name').textContent = SITE_CONFIG.shopName; document.title = SITE_CONFIG.shopName + '藥品儲位速查'; }
+  render();
+  load().then(schedule);
+  showAnnouncement();
+})();
+</script>
+</body>
+</html>
